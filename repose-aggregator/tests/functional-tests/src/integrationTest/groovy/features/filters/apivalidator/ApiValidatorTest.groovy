@@ -36,10 +36,10 @@ import static javax.servlet.http.HttpServletResponse.*
 @Category(XmlParsing)
 class ApiValidatorTest extends ReposeValveTest {
 
-    private final String baseGroupPath = "/wadl/group1"
-    private final String baseDefaultPath = "/wadl/default"
+    private String baseGroupPath = "/wadl/group1"
+    private String baseDefaultPath = "/wadl/default"
 
-    private final Map<String, String> defaultHeaders = [
+    private Map<String, String> defaultHeaders = [
         "Accept"         : "application/xml",
         "Host"           : "localhost",
         "Accept-Encoding": "identity",

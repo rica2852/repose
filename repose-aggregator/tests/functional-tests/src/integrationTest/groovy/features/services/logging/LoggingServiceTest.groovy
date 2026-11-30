@@ -25,8 +25,6 @@ import org.apache.http.client.HttpClient
 import org.apache.http.client.methods.HttpGet
 import org.apache.http.client.methods.HttpUriRequest
 import org.apache.http.impl.client.HttpClients
-import org.junit.Before
-import org.junit.BeforeClass
 import org.junit.experimental.categories.Category
 import org.openrepose.framework.test.ReposeValveTest
 import org.openrepose.framework.test.mocks.MockIdentityV2Service
@@ -52,7 +50,6 @@ class LoggingServiceTest extends ReposeValveTest {
     @Shared
     CustomizableSocketServerConnector socketServerConnector
 
-    @BeforeClass
     def setupSpec() {
         deproxy = new Deproxy()
         Endpoint originService = deproxy.addEndpoint(
@@ -78,7 +75,6 @@ class LoggingServiceTest extends ReposeValveTest {
         waitUntilReadyToServiceRequests()
     }
 
-    @Before
     def setup() {
         fakeIdentityV2Service.resetDefaultParameters()
         reposeLogSearch.cleanLog()

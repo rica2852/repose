@@ -31,8 +31,8 @@ import scaffold.category.Filters
  */
 @Category(Filters)
 class RateLimitingConflictingIDsMultiFilterTest extends ReposeValveTest {
-    final Map<String, String> userHeaderDefault = ["X-PP-User": "user"]
-    final Map<String, String> acceptHeaderJson = ["Accept": "application/json"]
+    Map<String, String> userHeaderDefault = ["X-PP-User": "user"]
+    Map<String, String> acceptHeaderJson = ["Accept": "application/json"]
 
     def setupSpec() {
         deproxy = new Deproxy()

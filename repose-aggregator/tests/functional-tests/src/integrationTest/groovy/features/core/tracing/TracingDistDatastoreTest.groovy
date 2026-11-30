@@ -35,7 +35,7 @@ import scaffold.category.Core
 @Category(Core)
 class TracingDistDatastoreTest extends ReposeValveTest {
 
-    final ObjectSerializer objectSerializer = new ObjectSerializer(this.getClass().getClassLoader())
+    ObjectSerializer objectSerializer = new ObjectSerializer(this.getClass().getClassLoader())
     def static originEndpoint
     def static identityEndpoint
 

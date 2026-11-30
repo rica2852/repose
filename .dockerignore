@@ -28,9 +28,10 @@ scripts/
 build-docker.sh
 build-docker.bat
 
-# Test files
-**/test/
-**/tests/
+# Test sources (retain test projects and their build scripts)
+**/src/test/
+**/src/integrationTest/
+**/src/performanceTest/
 
 # Logs
 *.log

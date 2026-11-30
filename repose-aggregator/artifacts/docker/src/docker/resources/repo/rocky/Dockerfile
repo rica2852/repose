@@ -3,8 +3,6 @@
 # This Dockerfile installs Repose from a pre-built package repository.
 # Requires REPOSE_VERSION build arg and a working Yum/DNF repository.
 #
-# NOTE: The original nexus.openrepose.org repository is defunct.
-# Update the repository URL below to point to your package host before use.
 FROM rockylinux:9-minimal
 
 LABEL maintainer="The Repose Team <reposecore@rackspace.com>"
@@ -13,36 +11,34 @@ LABEL base.os="Rocky Linux 9"
 
 # This build-arg is used to pass the Repose version number which will be set up in this image.
 ARG REPOSE_VERSION
+ARG REPOSE_PACKAGE_REPO
+ARG REPOSE_PACKAGE_KEY
 
-# Install Java runtime
+# Use maintained Temurin packages; Rocky 9 no longer updates OpenJDK 11.
+RUN printf '[Adoptium]\nname=Adoptium\nbaseurl=https://packages.adoptium.net/artifactory/rpm/rhel/9/$basearch\nenabled=1\ngpgcheck=1\ngpgkey=https://packages.adoptium.net/artifactory/api/gpg/key/public\n' > /etc/yum.repos.d/adoptium.repo
+
 RUN microdnf install -y --nodocs \
-        java-11-openjdk-headless \
+        temurin-11-jre-headless \
         shadow-utils \
+        chkconfig \
         wget \
+        ca-certificates \
     && microdnf clean all
 
-# TODO: Replace this URL with your actual package repository
-# The original nexus.openrepose.org is no longer available.
-# RUN wget --quiet -O /etc/yum.repos.d/openrepose.repo https://your-repo.example.com/el/openrepose.repo
-# RUN microdnf install -y \
-#     repose-$REPOSE_VERSION \
-#     repose-filter-bundle-$REPOSE_VERSION \
-#     repose-extensions-filter-bundle-$REPOSE_VERSION \
-#     repose-experimental-filter-bundle-$REPOSE_VERSION
+# REPOSE_PACKAGE_REPO is a Yum base URL; verify packages with its signing key.
+RUN test -n "$REPOSE_VERSION" && test -n "$REPOSE_PACKAGE_REPO" && test -n "$REPOSE_PACKAGE_KEY" && \
+    printf '[openrepose]\nname=Repose\nbaseurl=%s\nenabled=1\ngpgcheck=1\ngpgkey=%s\n' "$REPOSE_PACKAGE_REPO" "$REPOSE_PACKAGE_KEY" > /etc/yum.repos.d/openrepose.repo && \
+    microdnf install -y \
+        repose-$REPOSE_VERSION \
+        repose-filter-bundle-$REPOSE_VERSION \
+        repose-extensions-filter-bundle-$REPOSE_VERSION \
+        repose-experimental-filter-bundle-$REPOSE_VERSION && \
+    microdnf clean all
 
 ENV APP_ROOT=/etc/repose \
     APP_VARS=/var/repose \
     APP_LOGS=/var/log/repose \
     JAVA_OPTS=
-
-# Create repose user and group
-RUN groupadd -r repose && \
-    useradd -r -g repose -d /home/repose -s /bin/bash repose && \
-    mkdir -p /home/repose && \
-    chown -R repose:repose /home/repose
-
-# Create necessary directories
-RUN mkdir -p ${APP_ROOT} ${APP_VARS} ${APP_LOGS} /usr/share/repose/filters
 
 # Turn off local logging
 RUN if [ -f ${APP_ROOT}/log4j2.xml ]; then \

@@ -1,4 +1,5 @@
 dependencies {
+    compile "javax.xml.bind:jaxb-api"
     compile "org.apache.httpcomponents:httpclient"
     compile "org.slf4j:jcl-over-slf4j"
 

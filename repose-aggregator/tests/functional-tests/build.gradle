@@ -107,6 +107,12 @@ processIntegrationTestResources {
 }
 
 integrationTest {
+    afterSuite { descriptor, result ->
+        if (descriptor.parent == null && result.testCount == 0) {
+            throw new GradleException("No functional tests ran; check the test framework and category selection")
+        }
+    }
+
     useJUnit {
         def runTest = project.findProperty("run") ?: 'smoke'
         switch(runTest) {

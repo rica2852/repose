@@ -1,4 +1,5 @@
 dependencies {
+    compile "javax.xml.bind:jaxb-api"
     compile project(':repose-aggregator:components:services:http-client-service:http-client-service-api')
     compile project(':repose-aggregator:components:services:http-logging-service:http-logging-service-api')
     compile project(':repose-aggregator:components:services:uri-redaction-service:uri-redaction-service-api')

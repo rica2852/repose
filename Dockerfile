@@ -1,5 +1,5 @@
 # Multi-stage Dockerfile for Repose with Java 11
-# This addresses CVE-2023-41993 and other Java 8 vulnerabilities
+# Builds the Java 11 runtime and application together.
 
 # Stage 1: Build Repose with Java 11
 FROM eclipse-temurin:11-jdk-jammy AS builder
@@ -12,17 +12,20 @@ COPY . .
 # Ensure gradlew is executable
 RUN chmod +x ./gradlew
 
-# Build Repose with Gradle (skip tests and integration tests for faster build)
-RUN ./gradlew clean buildAll -x test -x integrationTest --no-daemon
+# Assemble the runtime artifacts; run tests and checks separately before release.
+RUN ./gradlew --no-daemon --max-workers=2 \
+    :repose-aggregator:artifacts:valve:shadowJar \
+    :repose-aggregator:artifacts:filter-bundle:ear \
+    :repose-aggregator:artifacts:extensions-filter-bundle:ear \
+    :repose-aggregator:artifacts:experimental-filter-bundle:ear
 
 # Stage 2: Runtime image with Eclipse Temurin 11 JRE
 FROM eclipse-temurin:11-jre-jammy
 
 # Maintainer and labels
 LABEL maintainer="The RBA Team <rba@rackspace.com>"
-LABEL description="Repose 9.1.0.5 with Java 11 - Security patched version"
+LABEL description="Repose 9.1.0.5 with Java 11"
 LABEL version="9.1.0.5-java11"
-LABEL security.cve-fixed="CVE-2023-41993"
 
 # Environment variables
 ENV APP_ROOT=/etc/repose \

@@ -23,6 +23,8 @@ dependencies {
     testCompile "org.springframework:spring-test"
     testCompile "org.slf4j:jcl-over-slf4j"
     testCompile "xerces:xerces-xsd11"
+    testRuntime "com.sun.xml.bind:jaxb-impl"
+    testRuntime "javax.activation:activation:1.1.1"
 }
 
 sourceSets.main.scala.srcDir "src/main/java"

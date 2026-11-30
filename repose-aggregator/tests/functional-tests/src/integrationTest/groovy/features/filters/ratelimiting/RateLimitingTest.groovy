@@ -43,7 +43,7 @@ import static org.openrepose.commons.utils.http.normal.ExtendedStatusCodes.SC_TO
  */
 @Category(Filters)
 class RateLimitingTest extends ReposeValveTest {
-    final handler = { return new Response(SC_OK, "OK") }
+    def handler = { return new Response(SC_OK, "OK") }
 
     static final Map<String, String> userHeaderDefault = ["X-PP-User": "user"]
     static final Map<String, String> groupHeaderDefault = ["X-PP-Groups": "customer"]

@@ -20,7 +20,6 @@
 package features.services.logging
 
 import org.junit.After
-import org.junit.Before
 import org.junit.experimental.categories.Category
 import org.openrepose.framework.test.ReposeValveTest
 import org.openrepose.framework.test.mocks.MockIdentityV2Service
@@ -43,7 +42,6 @@ class LoggingServiceBadTemplateTest extends ReposeValveTest {
     @Shared
     Map params
 
-    @Before
     def setup() {
         super.setupSpec()
         deproxy = new Deproxy()

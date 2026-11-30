@@ -103,13 +103,13 @@ ospackage {
 }
 
 buildDeb {
-    requires('java8-runtime-headless')
+    requires('java11-runtime-headless')
 }
 
 buildRpm {
     release = 1
 
-    requires('java', '1.8.0', GREATER | EQUAL)
+    requires('jre-11-headless')
 }
 
 jacocoTestCoverageVerification {

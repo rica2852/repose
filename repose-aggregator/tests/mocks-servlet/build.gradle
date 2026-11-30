@@ -1,6 +1,9 @@
 apply plugin: 'war'
 
 dependencies {
+    compile "javax.xml.bind:jaxb-api"
+    runtime "com.sun.xml.bind:jaxb-impl"
+    runtime "javax.activation:activation:1.1.1"
     compile "com.sun.jersey:jersey-servlet"
     compile "org.slf4j:slf4j-api"
 

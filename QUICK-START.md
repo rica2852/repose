@@ -2,7 +2,7 @@
 
 ## Build from source
 
-Requires Java 11+.
+Requires Java 11. A newer Java major version also requires upgrading the legacy Gradle toolchain.
 
 ```bash
 ./gradlew clean buildAll -x test -x integrationTest
@@ -45,11 +45,11 @@ docker logs repose
 
 ## What was upgraded
 
-- Java 8 → Java 11 (Eclipse Temurin) — fixes CVE-2023-41993
+- Java 8 → Java 11 (Eclipse Temurin)
 - Ubuntu 18.04 → Ubuntu 22.04 LTS
 - Gradle 4.x → Gradle 6.9.4
 - Scalastyle → Scalafix
-- Removed defunct plugins (HTTP Builder NG, org.ajoberstar gradle-git)
+- Removed the redundant org.ajoberstar gradle-git plugin; retained HTTP Builder NG for package publishing
 
 ## Further reading
 

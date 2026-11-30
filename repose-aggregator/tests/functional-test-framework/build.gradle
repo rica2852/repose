@@ -1,4 +1,6 @@
 dependencies {
+    runtime "com.sun.xml.bind:jaxb-impl"
+    runtime "javax.activation:activation:1.1.1"
     compile project(':repose-aggregator:core:repose-core-api')
     compile project(':repose-aggregator:commons:commons-utilities')
     compile project(':repose-aggregator:commons:commons-configuration')

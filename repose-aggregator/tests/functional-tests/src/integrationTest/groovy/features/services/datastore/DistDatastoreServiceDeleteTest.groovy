@@ -31,7 +31,7 @@ import scaffold.category.Services
 class DistDatastoreServiceDeleteTest extends ReposeValveTest {
 
     //Since we're serializing objects here for the dist datastore, we must have the dist datastore objects in our classpath
-    final ObjectSerializer objectSerializer = new ObjectSerializer(this.getClass().getClassLoader())
+    ObjectSerializer objectSerializer = new ObjectSerializer(this.getClass().getClassLoader())
 
     def DD_URI
     def DD_HEADERS = ['X-TTL': '10']

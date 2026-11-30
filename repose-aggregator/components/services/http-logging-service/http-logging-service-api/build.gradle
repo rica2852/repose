@@ -1,4 +1,5 @@
 dependencies {
+    compile "javax.xml.bind:jaxb-api"
     compileOnly 'org.projectlombok:lombok'
     compileOnly "javax.servlet:javax.servlet-api"
 }

@@ -2,9 +2,7 @@
 # This Dockerfile installs Repose from a pre-built package repository.
 # Requires REPOSE_VERSION build arg and a working APT repository.
 #
-# NOTE: The original nexus.openrepose.org repository is defunct.
-# Update the repository URL below to point to your package host before use.
-FROM eclipse-temurin:11-jre-jammy
+FROM ubuntu:22.04
 
 LABEL maintainer="The Repose Team <reposecore@rackspace.com>"
 LABEL description="Repose - The REstful PrOxy Service Engine (repo install)"
@@ -12,6 +10,8 @@ LABEL base.os="Ubuntu 22.04 (Jammy)"
 
 # This build-arg is used to pass the Repose version number which will be set up in this image.
 ARG REPOSE_VERSION
+ARG REPOSE_PACKAGE_REPO
+ARG REPOSE_PACKAGE_KEY
 
 RUN apt-get update -qq && apt-get install -qq -y \
         apt-transport-https \
@@ -20,15 +20,18 @@ RUN apt-get update -qq && apt-get install -qq -y \
         gnupg \
     && rm -rf /var/lib/apt/lists/*
 
-# TODO: Replace this URL with your actual package repository
-# The original nexus.openrepose.org is no longer available.
-# RUN wget --quiet -O - https://your-repo.example.com/RPM_GPG_KEY-openrepose | apt-key add - && \
-#     echo 'deb https://your-repo.example.com/repository/debian stable main' > /etc/apt/sources.list.d/openrepose.list
-# RUN apt-get update -qq && apt-get install -y \
-#     repose=$REPOSE_VERSION \
-#     repose-filter-bundle=$REPOSE_VERSION \
-#     repose-extensions-filter-bundle=$REPOSE_VERSION \
-#     repose-experimental-filter-bundle=$REPOSE_VERSION
+# REPOSE_PACKAGE_REPO is an APT base URL; REPOSE_PACKAGE_KEY is its signing key URL.
+RUN test -n "$REPOSE_VERSION" && test -n "$REPOSE_PACKAGE_REPO" && test -n "$REPOSE_PACKAGE_KEY" && \
+    wget -qO /tmp/repose-key "$REPOSE_PACKAGE_KEY" && \
+    gpg --dearmor -o /usr/share/keyrings/openrepose.gpg /tmp/repose-key && \
+    echo "deb [signed-by=/usr/share/keyrings/openrepose.gpg] $REPOSE_PACKAGE_REPO stable main" > /etc/apt/sources.list.d/openrepose.list && \
+    apt-get update -qq && apt-get install -y \
+        openjdk-11-jre-headless \
+        repose=$REPOSE_VERSION \
+        repose-filter-bundle=$REPOSE_VERSION \
+        repose-extensions-filter-bundle=$REPOSE_VERSION \
+        repose-experimental-filter-bundle=$REPOSE_VERSION && \
+    rm -rf /var/lib/apt/lists/* /tmp/repose-key
 
 ENV APP_ROOT=/etc/repose \
     APP_VARS=/var/repose \

@@ -35,7 +35,7 @@ import java.util.concurrent.TimeUnit
 @Category(XmlParsing)
 class ApiValidatorJMXTestSwitchMBeanQuickTest extends ReposeValveTest {
 
-    final def conditions = new PollingConditions(timeout: 10, initialDelay: 3)
+    def conditions = new PollingConditions(timeout: 10, initialDelay: 3)
 
     String validatorBeanDomain = 'com.rackspace.com.papi.components.checker:*'
     String validatorClassName = "com.rackspace.com.papi.components.checker.Validator"

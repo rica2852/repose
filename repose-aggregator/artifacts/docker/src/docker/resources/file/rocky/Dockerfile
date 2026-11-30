@@ -1,68 +1,52 @@
-# Repose - Rocky Linux 9 with Eclipse Temurin 11
-# Replaces the legacy CentOS 7 Dockerfile (CentOS 7 EOL: June 2024)
-# Multi-stage build: compile from source, run on minimal JRE
-FROM eclipse-temurin:11-jdk-jammy AS builder
-
-WORKDIR /build
-
-COPY . .
-
-RUN chmod +x ./gradlew
-
-# Build Repose (skip tests for image builds)
-RUN ./gradlew clean buildAll -x test -x integrationTest --no-daemon
-
-# Runtime stage - Rocky Linux 9 (RHEL-compatible CentOS successor)
+# Use Rocky Linux as a base, to enable security patching for Rocky Linux users.
+# The version should be whatever version conforms with the managed Rocky Linux image.
 FROM rockylinux:9-minimal
 
 LABEL maintainer="The Repose Team <reposecore@rackspace.com>"
-LABEL description="Repose - The REstful PrOxy Service Engine"
-LABEL base.os="Rocky Linux 9"
 
-ENV APP_ROOT=/etc/repose \
-    APP_VARS=/var/repose \
-    APP_LOGS=/var/log/repose \
-    JAVA_OPTS=
+# Setting constants
+ENV APP_ROOT=/etc/repose
+ENV APP_VARS=/var/repose
+ENV APP_LOGS=/var/log/repose
+ENV PKG_DIR=/tmp/packages/repose/
 
-# Install OpenJDK 11 JRE from Rocky's AppStream
-RUN microdnf install -y --nodocs \
-        java-11-openjdk-headless \
-        shadow-utils \
-    && microdnf clean all
+# This environment variable is used to set command-line options.
+# The user can manually set these options using the "-e" flag with the Docker run command.
+ENV JAVA_OPTS=
 
-# Create repose user and group
-RUN groupadd -r repose && \
-    useradd -r -g repose -d /home/repose -s /bin/bash repose && \
-    mkdir -p /home/repose && \
-    chown -R repose:repose /home/repose
+# Use maintained Temurin packages; Rocky 9 no longer updates OpenJDK 11.
+RUN printf '[Adoptium]\nname=Adoptium\nbaseurl=https://packages.adoptium.net/artifactory/rpm/rhel/9/$basearch\nenabled=1\ngpgcheck=1\ngpgkey=https://packages.adoptium.net/artifactory/api/gpg/key/public\n' > /etc/yum.repos.d/adoptium.repo
 
-# Create necessary directories
-RUN mkdir -p ${APP_ROOT} ${APP_VARS} ${APP_LOGS} /usr/share/repose/filters
+RUN microdnf install -y temurin-11-jre-headless shadow-utils chkconfig && microdnf clean all
 
-# Copy built artifacts from builder stage
-COPY --from=builder /build/repose-aggregator/artifacts/valve/build/libs/repose.jar /usr/share/repose/
-COPY --from=builder /build/repose-aggregator/artifacts/filter-bundle/build/libs/*.ear /usr/share/repose/filters/
-COPY --from=builder /build/repose-aggregator/artifacts/extensions-filter-bundle/build/libs/*.ear /usr/share/repose/filters/
-COPY --from=builder /build/repose-aggregator/artifacts/experimental-filter-bundle/build/libs/*.ear /usr/share/repose/filters/
-COPY --from=builder /build/repose-aggregator/artifacts/valve/src/config/filters/*.xml ${APP_ROOT}/
-COPY --from=builder /build/repose-aggregator/artifacts/valve/src/config/filters/*.cfg.xml ${APP_ROOT}/
+# Copy local Repose packages
+COPY repose-*.rpm ${PKG_DIR}
+COPY repose-filter-bundle-*.rpm ${PKG_DIR}
+COPY repose-extensions-filter-bundle-*.rpm ${PKG_DIR}
+COPY repose-experimental-filter-bundle-*.rpm ${PKG_DIR}
 
-# Turn off local file logging (logs go to stdout/stderr for Docker)
-RUN if [ -f ${APP_ROOT}/log4j2.xml ]; then \
-        sed -i 's,<\(Appender.*RollingFile.*/\)>,<!--\1-->,' ${APP_ROOT}/log4j2.xml && \
-        sed -i 's,<\(Appender.*PhoneHomeMessages.*/\)>,<!--\1-->,' ${APP_ROOT}/log4j2.xml; \
-    fi
+# Install Repose directly from packages
+RUN rpm -ivh ${PKG_DIR}/*.rpm
 
-# Arbitrary User ID support (OpenShift compatibility)
-RUN chown -R repose:repose ${APP_ROOT} ${APP_VARS} ${APP_LOGS} /usr/share/repose && \
-    chgrp -R 0 ${APP_ROOT} ${APP_VARS} ${APP_LOGS} /usr/share/repose && \
-    chmod -R g=u ${APP_ROOT} ${APP_VARS} ${APP_LOGS} /usr/share/repose
+# Turn off local logging
+RUN sed -i 's,<\(Appender.*RollingFile.*/\)>,<!--\1-->,' ${APP_ROOT}/log4j2.xml
+RUN sed -i 's,<\(Appender.*PhoneHomeMessages.*/\)>,<!--\1-->,' ${APP_ROOT}/log4j2.xml
 
+# Arbitrary User ID support
+RUN chgrp -R 0 ${APP_ROOT} ${APP_VARS} ${APP_LOGS} && \
+    chmod -R g=u ${APP_ROOT} ${APP_VARS} ${APP_LOGS}
+
+# Expose APP_ROOT as a volume for mounting.
 WORKDIR ${APP_ROOT}
 VOLUME ${APP_ROOT}
 
+# Switch user to repose
 USER repose
 
+# Expose the default Repose service port for host port forwarding.
+# If the port in the user's system model differs from this port, the user will have to map it manually using the
+# "-p" flag with the Docker run command.
 EXPOSE 8080
 
+# Start Repose.
 CMD java $JAVA_OPTS -jar /usr/share/repose/repose.jar -c /etc/repose

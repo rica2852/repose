@@ -10,6 +10,8 @@ configurations {
 }
 
 dependencies {
+    runtime "com.sun.xml.bind:jaxb-impl"
+    runtime "javax.activation:activation:1.1.1"
     compile project(":repose-aggregator:core:repose-core-api")
     compile project(":repose-aggregator:commons:commons-configuration")
     compile project(":repose-aggregator:commons:commons-utilities")
@@ -264,7 +266,7 @@ buildDeb {
         fileMode 0755
     }
 
-    requires('java8-runtime-headless')
+    requires('java11-runtime-headless')
     preInstall file('src/config/scripts/preinst-deb')
     configurationFile '/etc/repose/container.cfg.xml'
     configurationFile '/etc/repose/system-model.cfg.xml'
@@ -285,7 +287,7 @@ buildRpm {
         fileMode 0755
     }
 
-    requires('java', '1.8.0', GREATER | EQUAL)
+    requires('jre-11-headless')
     preInstall file('src/config/scripts/preinst-rpm')
     postInstall('/sbin/chkconfig --add repose')
 }

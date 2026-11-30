@@ -1,127 +1,72 @@
-# Docker Image: Build & History
+# Building Docker images
 
-## How It Originally Worked
-
-The original Docker pipeline was fully integrated into Gradle via `com.bmuschko:gradle-docker-plugin`, defined in `repose-aggregator/artifacts/docker/build.gradle`. It supported two modes:
-
-### From local packages ("file" mode)
-
-The default during development. Gradle would:
-1. Build DEB/RPM packages from the valve, filter-bundle, extensions-filter-bundle, and experimental-filter-bundle subprojects
-2. Copy them into a staging directory alongside a Dockerfile
-3. The Dockerfile installed them with `dpkg -R --install`
-
-### From the package repository ("repo" mode)
-
-Triggered by passing `-Prepose-version=X.X.X.X`. Used a different Dockerfile that pulled packages directly from the (now defunct) `nexus.openrepose.org` via APT/Yum. No local build needed.
-
-### Publish flow
-
-Wired into the `:release` task. A full release would:
-1. Build the image locally (Ubuntu and CentOS variants)
-2. Tag as `rackerlabs/repose:<version>` and `rackerlabs/repose:latest`
-3. Push to Docker Hub
-4. Remove the local image
-
----
-
-## Current Approach
-
-The old pipeline depended on infrastructure that no longer exists (JCenter, the Nexus package repo, Docker Hub credentials). The new approach uses self-contained multi-stage Dockerfiles that build from source.
-
-### Image variants
-
-| Variant | Location | Base OS | Java |
-|---------|----------|---------|------|
-| Ubuntu (primary) | `Dockerfile` (root) | Ubuntu 22.04 (Jammy) | Eclipse Temurin 11 JRE |
-| Ubuntu | `repose-aggregator/artifacts/docker/src/docker/resources/file/ubuntu/Dockerfile` | Ubuntu 22.04 (Jammy) | Eclipse Temurin 11 JRE |
-| Rocky Linux | `repose-aggregator/artifacts/docker/src/docker/resources/file/rocky/Dockerfile` | Rocky Linux 9 | OpenJDK 11 |
-
-The `repo/` variants (for installing from a package repository) are templated but commented out, since the original package repository (`nexus.openrepose.org`) is defunct. Uncomment and point to a live repo if package hosting is restored.
-
-> **Note:** The legacy `centos/` directories have been renamed to `rocky/` to reflect the migration from CentOS 7 (EOL June 2024) to Rocky Linux 9.
-
-### Artifacts included in images
-
-- `/usr/share/repose/repose.jar` — valve fat JAR (shadowJar)
-- `/usr/share/repose/filters/*.ear` — filter-bundle, extensions-filter-bundle, experimental-filter-bundle
-- `/etc/repose/*.xml`, `/etc/repose/*.cfg.xml` — default configs
-
----
-
-## Building
-
-### Quick build (root Dockerfile)
+The root `Dockerfile` builds Repose from source with Temurin 11 and runs it on
+`eclipse-temurin:11-jre-jammy`. It includes the valve JAR, all three filter bundles,
+and default configuration. Test sources are excluded from the context, but Gradle
+project definitions are retained. Run tests separately before publishing images.
 
 ```bash
 docker build -t repose:9.1.0.5-java11 .
+docker compose up -d
 ```
 
-Or with compose:
+## Images from local packages
+
+The existing Gradle pipeline stages DEB/RPM packages with the Dockerfiles under
+`repose-aggregator/artifacts/docker/src/docker/resources/file/`.
+Those Dockerfiles consume the staged packages, rather than the source checkout.
 
 ```bash
-docker-compose up -d
+./gradlew :repose-aggregator:artifacts:docker:buildUbuntuImage
+./gradlew :repose-aggregator:artifacts:docker:buildRockyImage
 ```
 
-### Rocky Linux variant
+Ubuntu uses `ubuntu:22.04` and `openjdk-11-jre-headless`. Rocky uses
+`rockylinux:9-minimal` and signed `temurin-11-jre-headless` packages from the
+[Adoptium RPM repository](https://adoptium.net/installation/linux/). Rocky 9's own
+OpenJDK 11 package is no longer maintained. RPMs require the vendor-neutral
+`jre-11-headless` capability; DEBs require `java11-runtime-headless`.
+The old `centos/` directories and Gradle task names have been renamed to `rocky/`.
+
+To build manually, first stage the packages and Dockerfiles:
 
 ```bash
-docker build -t repose:9.1.0.5-java11-rocky \
-  -f repose-aggregator/artifacts/docker/src/docker/resources/file/rocky/Dockerfile .
+./gradlew :repose-aggregator:artifacts:docker:copyPackages :repose-aggregator:artifacts:docker:copyDockerfiles
+docker build -t repose:java11-rocky repose-aggregator/artifacts/docker/build/docker/rocky
 ```
 
-The build takes a while — it compiles the full project (Scala + Java) inside the builder stage. Tests are skipped (`-x test -x integrationTest`).
+## Images from a package repository
+
+Passing `-Prepose-version` selects the `repo/` Dockerfiles. Supply a working package
+repository and signing key. The build fails if these are missing; it must not produce
+an image without Repose. Ubuntu expects an APT repository with `stable main`; Rocky
+expects a Yum repository. Both verify package signatures.
+
+```bash
+./gradlew :repose-aggregator:artifacts:docker:buildUbuntuImage \
+  -Prepose-version=9.1.0.5 \
+  -Prepose-package-repo-ubuntu=https://packages.example.com/repository/debian \
+  -Prepose-package-key=https://packages.example.com/signing-key.asc
+
+./gradlew :repose-aggregator:artifacts:docker:buildRockyImage \
+  -Prepose-version=9.1.0.5 \
+  -Prepose-package-repo-rocky=https://packages.example.com/repository/el \
+  -Prepose-package-key=https://packages.example.com/signing-key.asc
+```
+
+The corresponding Docker build arguments are `REPOSE_VERSION`, `REPOSE_PACKAGE_REPO`,
+and `REPOSE_PACKAGE_KEY`. Repository installs require published Java 11 packages.
+Release publishing retains its existing tasks and requires valid hosting and credentials.
 
 ## Running
 
 ```bash
-docker run -d \
-  --name repose \
-  -p 8080:8080 \
+docker run --rm -p 8080:8080 \
   -v /path/to/config:/etc/repose \
   -e JAVA_OPTS="-Xmx1024m" \
   repose:9.1.0.5-java11
 ```
 
-### Environment variables
-
-- `JAVA_OPTS` — JVM flags (memory, GC tuning, etc.)
-
-### Volumes
-
-- `/etc/repose` — mount your own system-model, configs, etc.
-
-### Ports
-
-- `8080` — default Repose service port (configurable in `system-model.cfg.xml`)
-
-## Verification
-
-```bash
-# Check Java version
-docker run --rm repose:9.1.0.5-java11 java -version
-
-# Check logs
-docker logs repose
-```
-
-## CentOS → Rocky Linux Migration
-
-CentOS 7 reached End of Life in June 2024. The RHEL-compatible variant now uses **Rocky Linux 9**, which is a 1:1 binary-compatible rebuild of RHEL 9 and is maintained by the Rocky Enterprise Software Foundation.
-
-Key differences from the old CentOS 7 image:
-- Uses `rockylinux:9-minimal` base (smaller footprint)
-- Package manager: `microdnf` instead of `yum`
-- Java: `java-11-openjdk-headless` (from Rocky's AppStream)
-- User management: `shadow-utils` package provides `useradd`/`groupadd`
-
-## Reference Files
-
-- `Dockerfile` — the primary production Dockerfile (Ubuntu 22.04)
-- `docker-compose.yaml` — convenience compose file
-- `repose-aggregator/artifacts/docker/` — Docker build infrastructure
-  - `src/docker/resources/file/ubuntu/Dockerfile` — Ubuntu multi-stage (from source)
-  - `src/docker/resources/file/rocky/Dockerfile` — Rocky Linux multi-stage (from source)
-  - `src/docker/resources/repo/ubuntu/Dockerfile` — Ubuntu from package repo (template)
-  - `src/docker/resources/repo/rocky/Dockerfile` — Rocky Linux from package repo (template)
-  - `build.gradle` — legacy Gradle-driven Docker pipeline (retained for reference)
+Images run as the `repose` user. `/etc/repose` is the configuration volume;
+`JAVA_OPTS` controls JVM flags. Port 8080 is the default and can be changed in
+`system-model.cfg.xml`.

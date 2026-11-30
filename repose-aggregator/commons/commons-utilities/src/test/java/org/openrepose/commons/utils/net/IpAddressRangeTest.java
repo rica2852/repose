@@ -79,4 +79,8 @@ public class IpAddressRangeTest {
         assertFalse(range4.addressInRange("192.168.1.2"));
     }
 
+    @Test(expected = UnknownHostException.class)
+    public void shouldThrowExceptionForInvalidAddress() throws UnknownHostException {
+        range1.addressInRange("999.999.999.999");
+    }
 }

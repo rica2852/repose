@@ -25,6 +25,8 @@ dependencies {
     testCompile "commons-io:commons-io"
     testCompile "org.xmlunit:xmlunit-matchers"
     testCompile "org.spockframework:spock-core"
+    testRuntime "com.sun.xml.bind:jaxb-impl"
+    testRuntime "javax.activation:activation:1.1.1"
 }
 
 license {

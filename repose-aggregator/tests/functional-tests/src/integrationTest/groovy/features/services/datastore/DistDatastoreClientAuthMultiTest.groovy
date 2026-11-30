@@ -43,7 +43,7 @@ import static org.openrepose.framework.test.ReposeLauncher.MAX_STARTUP_TIME
 @Category(Services)
 class DistDatastoreClientAuthMultiTest extends ReposeValveTest {
     //Since we're serializing objects here for the dist datastore, we must have the dist datastore objects in our classpath
-    final ObjectSerializer objectSerializer = new ObjectSerializer(this.getClass().getClassLoader())
+    ObjectSerializer objectSerializer = new ObjectSerializer(this.getClass().getClassLoader())
 
     @Shared
     def params

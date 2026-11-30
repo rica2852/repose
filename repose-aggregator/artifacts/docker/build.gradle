@@ -70,7 +70,11 @@ docker {
         dependsOn copyPackages, copyDockerfiles
         inputDir = file("$dockerBuildDir/${baseImage.toLowerCase()}")
         if (reposeVersion) {
-            buildArgs = ['REPOSE_VERSION': reposeVersion]
+            buildArgs = [
+                'REPOSE_VERSION': reposeVersion,
+                'REPOSE_PACKAGE_REPO': project.findProperty("repose-package-repo-${baseImage.toLowerCase()}") ?: '',
+                'REPOSE_PACKAGE_KEY': project.findProperty('repose-package-key') ?: ''
+            ]
         }
     }
 

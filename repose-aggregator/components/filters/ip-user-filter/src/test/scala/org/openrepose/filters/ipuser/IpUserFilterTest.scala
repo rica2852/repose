@@ -85,6 +85,29 @@ class IpUserFilterTest extends FunSpec with BeforeAndAfterEach with Matchers {
     }
   }
 
+  describe("handling IPv6 addresses") {
+    Seq("2001:db8::1", "2001:db8:0:0:0:0:0:1", "::1").foreach { address =>
+      it(s"should preserve the X-Forwarded-For address $address and classify it") {
+        servletRequest.addHeader("X-Forwarded-For", address)
+
+        ipUserFilter.doFilter(servletRequest, servletResponse, filterChain)
+
+        servletResponse.getStatus shouldBe HttpServletResponse.SC_OK
+        getPostFilterRequest.getHeader("x-pp-user") shouldEqual address + DefaultQuality
+        getPostFilterRequest.getHeader("x-pp-groups") shouldEqual "ipv6-group" + DefaultQuality
+      }
+
+      it(s"should accept the remote address $address without X-Forwarded-For") {
+        servletRequest.setRemoteAddr(address)
+
+        ipUserFilter.doFilter(servletRequest, servletResponse, filterChain)
+
+        servletResponse.getStatus shouldBe HttpServletResponse.SC_OK
+        getPostFilterRequest.getHeader("x-pp-user") shouldEqual address + DefaultQuality
+      }
+    }
+  }
+
   describe("setting the request x-pp-groups header") {
     it("should use the value of the remote IP address of the request when no X-Forwarded-For header is included and group matches") {
       servletRequest.setRemoteAddr("10.55.66.77")
@@ -163,7 +186,7 @@ class IpUserFilterTest extends FunSpec with BeforeAndAfterEach with Matchers {
   describe("when presented with non-sense") {
     it("should return a 400 when X-Forwarded-For is malformed") {
       servletRequest.setRemoteAddr("10.1.2.3")
-      servletRequest.addHeader("X-Forwarded-For", "banana-phone")
+      servletRequest.addHeader("X-Forwarded-For", "999.999.999.999")
 
       ipUserFilter.doFilter(servletRequest, servletResponse, filterChain)
 
@@ -174,7 +197,7 @@ class IpUserFilterTest extends FunSpec with BeforeAndAfterEach with Matchers {
       //Ideally this would return a 500, but for this to even happen somebody has to be using their own wrapper,
       // and they have to override the behavior for getRemoteAddr. This case seems unlikely enough to not be worth the
       // complexity it would add to the production code, and we have elected to allow the misbehavior of this use case.
-      servletRequest.setRemoteAddr("banana-phone")
+      servletRequest.setRemoteAddr("999.999.999.999")
 
       ipUserFilter.doFilter(servletRequest, servletResponse, filterChain)
 
@@ -196,7 +219,13 @@ class IpUserFilterTest extends FunSpec with BeforeAndAfterEach with Matchers {
     someOtherGroup.getCidrIp.add("10.123.123.123/32")
     someOtherGroup.getCidrIp.add("123.32.1.1/32")
 
+    val ipv6Group = new GroupType
+    ipv6Group.setName("ipv6-group")
+    ipv6Group.getCidrIp.add("2001:db8::/32")
+    ipv6Group.getCidrIp.add("::1/128")
+
     val config = new IpUserConfig
+    config.getGroup.add(ipv6Group)
     config.getGroup.add(myAwesomeGroup)
     config.getGroup.add(someOtherGroup)
     config

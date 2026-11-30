@@ -1,6 +1,7 @@
 import org.apache.tools.ant.filters.ReplaceTokens
 
 dependencies {
+    compile "javax.annotation:javax.annotation-api"
     compile project(":repose-aggregator:commons:commons-utilities")
     compile "io.dropwizard.metrics:metrics-core"
     compile "org.scala-lang:scala-library"

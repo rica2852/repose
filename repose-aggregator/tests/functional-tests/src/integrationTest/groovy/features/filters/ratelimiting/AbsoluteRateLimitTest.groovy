@@ -43,11 +43,11 @@ import static javax.servlet.http.HttpServletResponse.*
  */
 @Category(Filters)
 class AbsoluteRateLimitTest extends ReposeValveTest {
-    final Map<String, String> userHeaderDefault = ["X-PP-User": "user"]
-    final Map<String, String> groupHeaderDefault = ["X-PP-Groups": "customer"]
-    final Map<String, String> acceptHeaderJson = ["Accept": "application/json"]
+    Map<String, String> userHeaderDefault = ["X-PP-User": "user"]
+    Map<String, String> groupHeaderDefault = ["X-PP-Groups": "customer"]
+    Map<String, String> acceptHeaderJson = ["Accept": "application/json"]
 
-    final def xmlAbsoluteLimitResponse = {
+    def xmlAbsoluteLimitResponse = {
         return new Response(SC_OK,
                 "OK", ["Content-Type": "application/xml"],
                 "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>" +
@@ -56,7 +56,7 @@ class AbsoluteRateLimitTest extends ReposeValveTest {
                         "<limit name=\"Demo\" value=\"5\"/></absolute></limits>")
     }
 
-    final def jsonAbsoluteLimitResponse = {
+    def jsonAbsoluteLimitResponse = {
         return new Response(SC_OK,
                 "OK", ["Content-Type": "application/json"],
                 """{
@@ -86,7 +86,7 @@ class AbsoluteRateLimitTest extends ReposeValveTest {
 }""")
     }
 
-    final def watResponse = {
+    def watResponse = {
         return new Response(SC_OK, "OK", ["Content-Type": "application/wat"], "LOL")
     }
 

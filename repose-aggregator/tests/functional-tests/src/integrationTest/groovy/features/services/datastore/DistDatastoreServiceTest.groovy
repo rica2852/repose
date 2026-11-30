@@ -32,7 +32,7 @@ import scaffold.category.Services
 @Category(Services)
 class DistDatastoreServiceTest extends ReposeValveTest {
     //Since we're serializing objects here for the dist datastore, we must have the dist datastore objects in our classpath
-    final ObjectSerializer objectSerializer = new ObjectSerializer(this.getClass().getClassLoader())
+    ObjectSerializer objectSerializer = new ObjectSerializer(this.getClass().getClassLoader())
 
     static def params
     static def distDatastoreEndpoint

@@ -38,11 +38,11 @@ import javax.xml.parsers.DocumentBuilderFactory
 
 @Category(Filters)
 class RateLimitingTwoNodeTest extends ReposeValveTest {
-    final handler = { return new Response(200, "OK") }
+    def handler = { return new Response(200, "OK") }
 
-    final Map<String, String> userHeaderDefault = ["X-PP-User": "user"]
-    final Map<String, String> groupHeaderDefault = ["X-PP-Groups": "customer"]
-    final Map<String, String> acceptHeaderDefault = ["Accept": "application/xml"]
+    Map<String, String> userHeaderDefault = ["X-PP-User": "user"]
+    Map<String, String> groupHeaderDefault = ["X-PP-Groups": "customer"]
+    Map<String, String> acceptHeaderDefault = ["Accept": "application/xml"]
 
     static int reposePort2
     static int distDatastorePort
