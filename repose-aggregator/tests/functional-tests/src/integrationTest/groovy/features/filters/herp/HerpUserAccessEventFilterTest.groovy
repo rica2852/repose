@@ -225,7 +225,7 @@ class HerpUserAccessEventFilterTest extends ReposeValveTest {
         ['reqFoo;q=0.5,reqBar;q=1.0']                  | ['resFoo;q=0.5,resBar;q=1.0']                  || 'reqBar'       | ['reqFoo', 'reqBar']
     }
 
-    @Unroll("Test not match condition from filterout: method #method, tenantId #tenantid, parameters #parameters, origin service respCode #responseCode")
+    @Unroll("Test not match condition from filterout: method #method, tenantId #tenantid, queryString #queryString, origin service respCode #responseCode")
     def "Events that not match the condition with find in post filter log"() {
         given:
         List listattr = ["GUID", "ServiceCode", "Region", "DataCenter", "Timestamp", "Request", "Method", "URL", "Parameters",
@@ -247,9 +247,9 @@ class HerpUserAccessEventFilterTest extends ReposeValveTest {
             customHandler = { new Response(responseCode, "Resource Not Fount", [], "some data") }
         }
 
-        when: "requesting endpoint /resource with method #method and parameters #parameters"
+        when: "requesting endpoint /resource with method #method and queryString #queryString"
         MessageChain mc = deproxy.makeRequest(
-                url: reposeEndpoint + "/resource?" + parameters,
+                url: reposeEndpoint + "/resource?" + queryString,
                 method: method,
                 headers: headers,
                 requestBody: "some data",
@@ -259,12 +259,12 @@ class HerpUserAccessEventFilterTest extends ReposeValveTest {
         String jsonpart = logLine.substring(logLine.indexOf("{"))
         def slurper = new JsonSlurper()
         def result = slurper.parseText(jsonpart)
-        def map = buildParamList(parameters)
+        def map = buildParamList(queryString)
         String postFilterLine = reposeLogSearch.searchByString("INFO  org.openrepose.herp.post.filter")
         String pjsonpart = postFilterLine.substring(postFilterLine.indexOf("{"))
         def pslurper = new JsonSlurper()
         def presult = pslurper.parseText(pjsonpart)
-        def pmap = buildParamList(parameters)
+        def pmap = buildParamList(queryString)
 
         then: "result should be #responseCode"
         mc.receivedResponse.code == responseCode
@@ -295,7 +295,7 @@ class HerpUserAccessEventFilterTest extends ReposeValveTest {
         checkParams(pjsonpart, pmap)
 
         where:
-        responseCode | tenantid | parameters              | method  | respMsg
+        responseCode | tenantid | queryString              | method  | respMsg
         "200"        | "123456" | "username=test"         | "POST"  | "OK"
         "200"        | "test12" | "tenantId=12345"        | "PUT"   | "OK"
         "415"        | "000123" | "id=12345&tenandId=123" | "PATCH" | "UNSUPPORTED_MEDIA_TYPE"
@@ -304,7 +304,7 @@ class HerpUserAccessEventFilterTest extends ReposeValveTest {
         "500"        | "123456" | "name=test%20repose"    | "PUT"   | "INTERNAL_SERVER_ERROR"
     }
 
-    @Unroll("Filter also work for projectId and OR condition: #username, #method, #projectid, #parameters, origin service respCode #responseCode")
+    @Unroll("Filter also work for projectId and OR condition: #username, #method, #projectid, #queryString, origin service respCode #responseCode")
     def "Filter also work for projectId and OR condition"() {
         given:
         List listattr = ["GUID", "ServiceCode", "Region", "DataCenter", "Timestamp", "Request", "Method", "URL", "Parameters",
@@ -326,9 +326,9 @@ class HerpUserAccessEventFilterTest extends ReposeValveTest {
             customHandler = { new Response(responseCode, "Resource Not Fount", [], "some data") }
         }
 
-        when: "requesting endpoint /resource with method #method and parameters #parameters"
+        when: "requesting endpoint /resource with method #method and queryString #queryString"
         MessageChain mc = deproxy.makeRequest(
-                url: reposeEndpoint + "/resource?" + parameters,
+                url: reposeEndpoint + "/resource?" + queryString,
                 method: method,
                 headers: headers,
                 requestBody: "some data",
@@ -339,7 +339,7 @@ class HerpUserAccessEventFilterTest extends ReposeValveTest {
         println(jsonpart)
         def slurper = new JsonSlurper()
         def result = slurper.parseText(jsonpart)
-        def map = buildParamList(parameters)
+        def map = buildParamList(queryString)
 
         then: "result should be #responseCode"
         mc.receivedResponse.code == responseCode
@@ -358,7 +358,7 @@ class HerpUserAccessEventFilterTest extends ReposeValveTest {
         reposeLogSearch.searchByString("INFO  org.openrepose.herp.post.filter").size() == 0
 
         where:
-        responseCode | username   | projectid | parameters              | method  | respMsg
+        responseCode | username   | projectid | queryString              | method  | respMsg
         "200"        | "User"     | "123456"  | "username=test"         | "POST"  | "OK"
         "200"        | "admin"    | "-123456" | "tenantId=12345"        | "PUT"   | "OK"
         "415"        | "repose"   | "-123456" | "id=12345&tenandId=123" | "PATCH" | "UNSUPPORTED_MEDIA_TYPE"
@@ -368,7 +368,7 @@ class HerpUserAccessEventFilterTest extends ReposeValveTest {
         "200"        | "admin"    | "123456"  | "tenantId=-123456"      | "POST"  | "OK"
     }
 
-    @Unroll("Tracing header test with #method, #tenantid, #parameters")
+    @Unroll("Tracing header test with #method, #tenantid, #queryString")
     def "Tracing header test with user access event"() {
         given:
         List listattr = ["GUID", "ServiceCode", "Region", "DataCenter", "Timestamp", "Request", "RequestID", "Method", "URL", "Parameters",
@@ -390,9 +390,9 @@ class HerpUserAccessEventFilterTest extends ReposeValveTest {
             customHandler = { new Response(responseCode, "Resource Not Fount", [], "some data") }
         }
 
-        when: "requesting endpoint /resource with method #method and parameters #parameters"
+        when: "requesting endpoint /resource with method #method and queryString #queryString"
         MessageChain mc = deproxy.makeRequest(
-                url: reposeEndpoint + "/resource?" + parameters,
+                url: reposeEndpoint + "/resource?" + queryString,
                 method: method,
                 headers: headers,
                 requestBody: "some data",
@@ -402,12 +402,12 @@ class HerpUserAccessEventFilterTest extends ReposeValveTest {
         String jsonpart = logLine.substring(logLine.indexOf("{"))
         def slurper = new JsonSlurper()
         def result = slurper.parseText(jsonpart)
-        def map = buildParamList(parameters)
+        def map = buildParamList(queryString)
         String postFilterLine = reposeLogSearch.searchByString("INFO  org.openrepose.herp.post.filter")
         String pjsonpart = postFilterLine.substring(postFilterLine.indexOf("{"))
         def pslurper = new JsonSlurper()
         def presult = pslurper.parseText(pjsonpart)
-        def pmap = buildParamList(parameters)
+        def pmap = buildParamList(queryString)
         def requestid = TracingHeaderHelper.getTraceGuid(mc.handlings[0].request.headers.getFirstValue("x-trans-id"))
 
         then: "result should be #responseCode"
@@ -442,7 +442,7 @@ class HerpUserAccessEventFilterTest extends ReposeValveTest {
         checkParams(pjsonpart, pmap)
 
         where:
-        responseCode | tenantid | parameters       | method | respMsg
+        responseCode | tenantid | queryString       | method | respMsg
         "200"        | "123456" | "username=test"  | "POST" | "OK"
         "200"        | "test12" | "tenantId=12345" | "PUT"  | "OK"
     }
@@ -524,7 +524,7 @@ class HerpUserAccessEventFilterTest extends ReposeValveTest {
         attributes.every { jsonpart.contains(it) }
     }
 
-    // Build map for query parameters from request
+    // Build map for query queryString from request
     private static Map<String, List> buildParamList(String parameterString) {
         Map<String, List> parameters = [:]
         List<String> av = []
